@@ -26,14 +26,14 @@ src/
                         #   in charge-points-frontend's components/ui/*
     __tests__/          # vitest + Testing Library, excluded from tsconfig build
   styles/
-    tokens.css          # design tokens (CSS variables), copied verbatim from
-                        #   charge-points-frontend's app/design-system/tokens.css
+    tokens.css          # design tokens (CSS variables), copied to dist/ by the
+                        #   build (consumers import @watchborne/electrons/tokens.css)
   index.ts              # the package's public API — every exported symbol
                         #   must be re-exported from here
 tailwind-preset.js       # Tailwind `theme.extend` consumers plug in via
                         #   `presets: [require("@watchborne/electrons/tailwind-preset")]`
-tsup.config.ts           # build config — bundles src/index.ts to dist/, banners
-                        #   the output with "use client" (see below)
+tsup.config.ts           # build config — bundles src/index.ts to dist/; the build
+                        #   then prepends "use client" (see below)
 ```
 
 ## Core patterns — follow these
@@ -72,9 +72,11 @@ removing it outright, until nothing depends on it.
 
 Every component in this package is assumed to run inside a client boundary in
 consuming Next.js App Router apps (several wrap interactive Radix
-primitives). Rather than annotating each file, `tsup.config.ts` banners the
-whole bundle with `"use client"` — do not add per-file `"use client"`
-directives, they would be redundant and the banner already covers it.
+primitives). Rather than annotating each file, the `build` script prepends one
+`"use client"` directive to the whole bundle (`scripts/prepend-use-client.mjs`,
+run after `tsup`). It is not done through tsup's `banner` option: esbuild drops a
+string-literal banner once the dts pass re-bundles the output. Do not add
+per-file `"use client"` directives; the prepended one covers them.
 
 ### Publishing
 

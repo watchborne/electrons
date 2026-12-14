@@ -43,8 +43,8 @@ export const Example = () => (
 );
 ```
 
-Components are styled with Tailwind utility classes and consume the same CSS
-variables as `charge-points-frontend`'s `app/design-system/tokens.css`. To
+Components are styled with Tailwind utility classes and consume the CSS
+variables defined in `@watchborne/electrons/tokens.css`. To
 render correctly, a consuming app needs:
 
 1. The design tokens, once (e.g. in a root layout):
@@ -67,7 +67,7 @@ render correctly, a consuming app needs:
    };
    ```
 
-## 🧩 What's exported (v0.5.0)
+## 🧩 What's exported
 
 Every component here was promoted from `charge-points-frontend`, once it was
 generic and reused in several places.
