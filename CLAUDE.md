@@ -32,8 +32,11 @@ src/
                         #   must be re-exported from here
 tailwind-preset.js       # Tailwind `theme.extend` consumers plug in via
                         #   `presets: [require("@watchborne/electrons/tailwind-preset")]`
-tsup.config.ts           # build config — bundles src/index.ts to dist/, banners
-                        #   the output with "use client" (see below)
+tsup.config.ts           # build config — ESM: one entry per src/components/*.tsx
+                        #   with code splitting, so dist/index.js is a re-export
+                        #   barrel; CJS: one bundled dist/index.cjs (see below)
+scripts/prepend-use-client.mjs  # post-build: adds "use client" to every dist
+                        #   module except the ESM barrel (see below)
 ```
 
 ## Core patterns — follow these
@@ -72,9 +75,20 @@ removing it outright, until nothing depends on it.
 
 Every component in this package is assumed to run inside a client boundary in
 consuming Next.js App Router apps (several wrap interactive Radix
-primitives). Rather than annotating each file, `tsup.config.ts` banners the
-whole bundle with `"use client"` — do not add per-file `"use client"`
-directives, they would be redundant and the banner already covers it.
+primitives). Rather than annotating each source file,
+`scripts/prepend-use-client.mjs` adds `"use client"` after the build to
+every module in `dist/` (component entries, shared chunks, `index.cjs`) —
+do not add per-file `"use client"` directives, they would be redundant.
+
+The ESM barrel `dist/index.js` deliberately does **not** get the directive.
+A `"use client"` barrel is a single client boundary: a page importing
+`Button` alone would ship every component and its Radix, `cmdk` and
+`react-day-picker` dependencies. As a plain re-export barrel over
+per-component modules, it lets the consumer's bundler keep only what a page
+imports. That is also why each component lives in its own
+`src/components/<name>.tsx` file: tsup makes every file there an entry.
+`tsup.banner` cannot be used for the directive (esbuild drops it, see the
+note in `tsup.config.ts`).
 
 ### Publishing
 
