@@ -10,20 +10,39 @@ const external = [
   ...Object.keys(pkg.peerDependencies ?? {}),
 ];
 
-export default defineConfig({
-  entry: ["src/index.ts"],
-  format: ["esm", "cjs"],
-  dts: true,
+const shared = {
   sourcemap: true,
-  clean: true,
-  splitting: false,
   treeshake: true,
   minify: false,
   external,
-  // NOTE: tsup/esbuild's `banner` option cannot be used to add "use client"
-  // here — esbuild treats an injected banner starting with a string literal
-  // as a directive prologue and silently drops it ("Module level directives
-  // cause errors when bundled") once dts/treeshake forces an intermediate
-  // re-bundle pass. The directive is prepended post-build instead, see
-  // scripts/prepend-use-client.mjs and the "build" script in package.json.
-});
+};
+
+// NOTE: tsup/esbuild's `banner` option cannot be used to add "use client"
+// here — esbuild treats an injected banner starting with a string literal
+// as a directive prologue and silently drops it ("Module level directives
+// cause errors when bundled") once dts/treeshake forces an intermediate
+// re-bundle pass. The directive is prepended post-build instead, see
+// scripts/prepend-use-client.mjs and the "build" script in package.json.
+export default defineConfig([
+  {
+    ...shared,
+    // One entry per component with code splitting, so `dist/index.js` is a
+    // plain re-export barrel over per-component modules. A consumer's bundler
+    // can then keep only the components it imports; a single bundled file
+    // would pull every component (and its Radix/cmdk/react-day-picker
+    // dependency) into every page that imports any one of them.
+    entry: ["src/index.ts", "src/components/*.tsx"],
+    format: ["esm"],
+    splitting: true,
+    dts: { entry: "src/index.ts" },
+    clean: true,
+  },
+  {
+    ...shared,
+    // CommonJS has no code splitting in esbuild: it stays one bundled file.
+    entry: ["src/index.ts"],
+    format: ["cjs"],
+    splitting: false,
+    dts: true,
+  },
+]);
